@@ -723,6 +723,30 @@ def test_msle_square_root(multioutput):
     not run_test_module_changed(["sktime.performance_metrics"]),
     reason="Run if performance_metrics module has changed.",
 )
+def test_msle_rmsle_evaluate_by_index_single_observation():
+    """RMSLE evaluate_by_index must return the single-observation RMSLE.
+
+    The jackknife formula divides by n - 1, so a length-1 input used to
+    return NaN instead of the same value as evaluate().
+    """
+    from sktime.performance_metrics.forecasting import MeanSquaredLogError
+
+    y_true = pd.Series([2.0], index=pd.Index([7], name="t"))
+    y_pred = pd.Series([3.0], index=pd.Index([7], name="t"))
+
+    rmsle = MeanSquaredLogError(square_root=True)
+    expected = rmsle.evaluate(y_true, y_pred)
+    by_index = rmsle.evaluate_by_index(y_true, y_pred)
+
+    assert by_index.index.equals(y_true.index)
+    assert np.isfinite(np.asarray(by_index)).all()
+    np.testing.assert_allclose(np.asarray(by_index), [expected])
+
+
+@pytest.mark.skipif(
+    not run_test_module_changed(["sktime.performance_metrics"]),
+    reason="Run if performance_metrics module has changed.",
+)
 def test_msle_univariate_series_vs_single_column_frame():
     """mean_squared_log_error must not broadcast a 1D y_true against (fh, 1) y_pred.
 
